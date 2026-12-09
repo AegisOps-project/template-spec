@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegisops.dev/schemas/cloud-pack.v3.schema.json",
+  "title": "AegisOps CloudPack v3.0",
+  "description": "Canonical JSON Schema for AegisOps v3.0 declarative cloud provider API packs (HTTPS-only, DomainAllowlist, Zero-Secret).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "pack_id",
+    "version",
+    "provider",
+    "service",
+    "engine",
+    "name",
+    "description",
+    "author",
+    "category",
+    "risk_level",
+    "allowed_domains",
+    "auth",
+    "actions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "3.0"
+    },
+    "kind": {
+      "type": "string",
+      "const": "CloudPack"
+    },
+    "pack_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{2,60}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,32}$"
+    },
+    "service": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,32}$"
+    },
+    "engine": {
+      "type": "string",
+      "enum": ["aws_sigv4", "bearer_rest"]
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "description": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "compute",
+        "storage",
+        "containers",
+        "observability",
+        "networking",
+        "dns_cdn",
+        "security",
+        "cloud"
+      ]
+    },
+    "risk_level": {
+      "$ref": "#/$defs/RiskLevel"
+    },
+    "allowed_domains": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(\\*\\.)?[a-z0-9*.-]+\\.[a-z]{2,}$"
+      }
+    },
+    "default_region": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,32}$"
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{1,32}$"
+      }
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{1,40}$"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+      },
+      "uniqueItems": true
+    },
+    "documentation_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "auth": {
+      "$ref": "#/$defs/AuthConfig"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CloudParameter"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/CloudAction"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "api_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "homepage": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "LocalizedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "ar"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "ar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "RiskLevel": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "AuthConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "credential_fields"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["aws_sigv4", "bearer_token"]
+        },
+        "signing_service": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,32}$"
+        },
+        "header_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "header_prefix": {
+          "type": "string"
+        },
+        "credential_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "secret"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,63}$"
+              },
+              "label": {
+                "$ref": "#/$defs/LocalizedString"
+              },
+              "secret": {
+                "type": "boolean"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "CloudParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "type", "required", "validation_regex"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+        },
+        "label": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "integer", "boolean", "enum"]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "default": {
+          "type": ["string", "integer", "boolean"]
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "validation_regex": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 512
+        },
+        "enum_values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CloudRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "endpoint"],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^https://[^\\s@]+$"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "query_params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "integer", "boolean"]
+          }
+        },
+        "body_template": {
+          "type": ["object", "string", "null"]
+        }
+      }
+    },
+    "CloudResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format"],
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": ["json", "xml"]
+        },
+        "result_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "CloudAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "risk_level",
+        "requires_hitl",
+        "parameters",
+        "request",
+        "response"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,63}$"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "description": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "risk_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "requires_hitl": {
+          "type": "boolean"
+        },
+        "require_biometric": {
+          "type": "boolean"
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CloudParameter"
+          }
+        },
+        "request": {
+          "$ref": "#/$defs/CloudRequest"
+        },
+        "response": {
+          "$ref": "#/$defs/CloudResponse"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "risk_level": {
+                "enum": ["high", "critical"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requires_hitl": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "risk_level": {
+                "const": "critical"
+              }
+            }
+          },
+          "then": {
+            "required": ["require_biometric"],
+            "properties": {
+              "require_biometric": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

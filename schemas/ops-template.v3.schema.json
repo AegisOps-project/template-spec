@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegisops.dev/schemas/ops-template.v3.schema.json",
+  "title": "AegisOps OpsTemplate v3.0",
+  "description": "Canonical JSON Schema for AegisOps v3.0 operational host runbooks and AI coding agent policy profiles.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "template_id",
+    "version",
+    "name",
+    "description",
+    "author",
+    "category",
+    "risk_level",
+    "variables",
+    "quick_actions",
+    "agent_policy_suggestion"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "3.0"
+    },
+    "kind": {
+      "type": "string",
+      "const": "OpsTemplate"
+    },
+    "template_id": {
+      "type": "string",
+      "pattern": "^tpl-[a-z0-9][a-z0-9-]{2,60}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "description": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "linux",
+        "database",
+        "containers",
+        "kubernetes",
+        "ai_agents",
+        "networking",
+        "security",
+        "observability"
+      ]
+    },
+    "risk_level": {
+      "$ref": "#/$defs/RiskLevel"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+      },
+      "uniqueItems": true
+    },
+    "default_read_only": {
+      "type": "boolean"
+    },
+    "mcp_settings": {
+      "$ref": "#/$defs/McpSettings"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TemplateVariable"
+      }
+    },
+    "quick_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/QuickAction"
+      }
+    },
+    "agent_policy_suggestion": {
+      "$ref": "#/$defs/AgentPolicySuggestion"
+    },
+    "alert_rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AlertRule"
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "min_agent_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "homepage": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "documentation_url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "target_agent": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "LocalizedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "ar"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "ar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "RiskLevel": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "McpSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "socket_path",
+        "default_wait_mode",
+        "sync_wait_cap_seconds",
+        "max_approval_timeout_seconds",
+        "require_ed25519_signature",
+        "fail_closed_on_timeout"
+      ],
+      "properties": {
+        "socket_path": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9_./-]+$"
+        },
+        "default_wait_mode": {
+          "type": "string",
+          "enum": ["async", "sync"]
+        },
+        "sync_wait_cap_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "max_approval_timeout_seconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 86400
+        },
+        "rate_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "notify_per_minute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120
+            },
+            "approval_requests_per_minute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          }
+        },
+        "require_ed25519_signature": {
+          "type": "boolean"
+        },
+        "fail_closed_on_timeout": {
+          "type": "boolean"
+        }
+      }
+    },
+    "TemplateVariable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "required", "validation_regex"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+        },
+        "label": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "validation_regex": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 512
+        }
+      }
+    },
+    "CommandArgv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binary", "args"],
+      "properties": {
+        "binary": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9_./-]+$"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    "QuickAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "icon",
+        "command_argv",
+        "risk_level",
+        "requires_hitl"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,63}$"
+        },
+        "label": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "description": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,40}$"
+        },
+        "command_argv": {
+          "$ref": "#/$defs/CommandArgv"
+        },
+        "risk_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "requires_hitl": {
+          "type": "boolean"
+        },
+        "require_biometric": {
+          "type": "boolean"
+        },
+        "ai_analyzable": {
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "risk_level": {
+                "enum": ["high", "critical"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requires_hitl": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "risk_level": {
+                "const": "critical"
+              }
+            }
+          },
+          "then": {
+            "required": ["require_biometric"],
+            "properties": {
+              "require_biometric": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ArgRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "regex"],
+      "properties": {
+        "index": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.\\.[0-9]*)?$"
+            }
+          ]
+        },
+        "regex": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forbid_unexpected_flags": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WhitelistRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binary", "min_args", "max_args"],
+      "properties": {
+        "binary": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z0-9_./-]+$"
+        },
+        "min_args": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_args": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allow_leading_hyphen_args": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^--?[a-zA-Z0-9][a-zA-Z0-9-]*$"
+          }
+        },
+        "arg_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArgRule"
+          }
+        }
+      }
+    },
+    "AgentPolicySuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["execution_tier", "mode", "allowed_binaries"],
+      "properties": {
+        "execution_tier": {
+          "type": "string",
+          "enum": ["monitor_only", "controlled"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["whitelist", "blacklist"]
+        },
+        "allowed_binaries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^/[a-zA-Z0-9_./-]+$"
+          }
+        },
+        "allowed_systemd_units": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowed_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "whitelist": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WhitelistRule"
+          }
+        }
+      }
+    },
+    "AlertRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "operator", "threshold", "duration", "cooldown", "severity"],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "enum": ["cpu_percent", "ram_percent", "swap_percent", "disk_percent", "inode_percent", "load_1m"]
+        },
+        "operator": {
+          "type": "string",
+          "enum": [">", ">=", "<", "<=", "=="]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smh]$"
+        },
+        "cooldown": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smh]$"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "critical"]
+        }
+      }
+    }
+  }
+}

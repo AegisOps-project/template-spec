@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegisops.dev/schemas/catalog-index.v3.schema.json",
+  "title": "AegisOps CatalogIndex v3.0",
+  "description": "Canonical JSON Schema for AegisOps v3.0 multi-source store registry catalog index with SHA-256 and Ed25519 JCS support.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "catalog_id",
+    "catalog_type",
+    "name",
+    "description",
+    "publisher",
+    "generated_at",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "3.0"
+    },
+    "kind": {
+      "type": "string",
+      "const": "CatalogIndex"
+    },
+    "catalog_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{2,64}$"
+    },
+    "catalog_type": {
+      "type": "string",
+      "enum": ["ops_templates", "cloud_packs", "mixed"]
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "description": {
+      "$ref": "#/$defs/LocalizedString"
+    },
+    "publisher": {
+      "$ref": "#/$defs/Publisher"
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/CatalogItem"
+      }
+    },
+    "signature": {
+      "$ref": "#/$defs/CatalogSignature"
+    }
+  },
+  "$defs": {
+    "LocalizedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "ar"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "ar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "TrustTier": {
+      "type": "string",
+      "enum": ["official", "verified_org", "untrusted_custom"]
+    },
+    "Publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "org", "url", "trust_tier"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "org": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "trust_tier": {
+          "$ref": "#/$defs/TrustTier"
+        }
+      }
+    },
+    "CatalogItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "path",
+        "sha256",
+        "name",
+        "description",
+        "category",
+        "risk_level",
+        "requires_hitl",
+        "trust_tier"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{2,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["OpsTemplate", "CloudPack"]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_./-]+\\.(json|yaml|yml)$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "description": {
+          "$ref": "#/$defs/LocalizedString"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "requires_hitl": {
+          "type": "boolean"
+        },
+        "trust_tier": {
+          "$ref": "#/$defs/TrustTier"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["aws_sigv4", "bearer_rest"]
+        }
+      }
+    },
+    "CatalogSignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "canonicalization",
+        "domain_tag",
+        "key_id",
+        "public_key_hex",
+        "signature_base64"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "Ed25519"
+        },
+        "canonicalization": {
+          "type": "string",
+          "const": "RFC8785-JCS"
+        },
+        "domain_tag": {
+          "type": "string",
+          "const": "aegisops-catalog-v3\n"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._-]{3,64}$"
+        },
+        "public_key_hex": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "signature_base64": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      }
+    }
+  }
+}
