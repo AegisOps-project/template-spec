@@ -1,0 +1,153 @@
+{
+  "schema_version": "3.0",
+  "kind": "CloudPack",
+  "pack_id": "aws-ec2",
+  "version": "3.0.0",
+  "provider": "aws",
+  "service": "ec2",
+  "engine": "aws_sigv4",
+  "name": {
+    "en": "AWS EC2 Instance Operations",
+    "ar": "عمليات خوادم AWS EC2"
+  },
+  "description": {
+    "en": "Declarative AWS EC2 instance inspection and biometric HITL-protected power controls over HTTPS SigV4.",
+    "ar": "فحص وإدارة حالات خوادم AWS EC2 تصريحياً عبر HTTPS وتوقيع SigV4 مع حماية بيومترية للأوامر الحساسة."
+  },
+  "author": "AegisOps Core",
+  "license": "Apache-2.0",
+  "category": "compute",
+  "risk_level": "critical",
+  "allowed_domains": [
+    "ec2.*.amazonaws.com"
+  ],
+  "default_region": "us-east-1",
+  "regions": [
+    "us-east-1",
+    "us-west-2",
+    "eu-central-1",
+    "me-central-1"
+  ],
+  "icon": "server",
+  "tags": ["aws", "ec2", "compute", "sigv4"],
+  "documentation_url": "https://docs.aws.amazon.com/AWSEC2/latest/APIReference/",
+  "auth": {
+    "type": "aws_sigv4",
+    "signing_service": "ec2",
+    "credential_fields": [
+      {
+        "key": "aws_access_key_id",
+        "label": {
+          "en": "AWS Access Key ID",
+          "ar": "معرّف مفتاح الوصول AWS"
+        },
+        "secret": false,
+        "required": true
+      },
+      {
+        "key": "aws_secret_access_key",
+        "label": {
+          "en": "AWS Secret Access Key",
+          "ar": "المفتاح السري للوصول AWS"
+        },
+        "secret": true,
+        "required": true
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "describe_instances",
+      "name": {
+        "en": "Describe EC2 Instances",
+        "ar": "عرض حالة خوادم EC2"
+      },
+      "description": {
+        "en": "Lists EC2 instances and their runtime state in the selected AWS region.",
+        "ar": "استعراض قائمة خوادم EC2 وحالة التشغيل الحالية في المنطقة المحددة."
+      },
+      "risk_level": "low",
+      "requires_hitl": false,
+      "idempotent": true,
+      "parameters": [
+        {
+          "name": "region",
+          "label": {
+            "en": "AWS Region",
+            "ar": "منطقة AWS"
+          },
+          "type": "string",
+          "required": true,
+          "default": "us-east-1",
+          "validation_regex": "^[a-z]{2}-[a-z]+-[1-9]$"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "endpoint": "https://ec2.${region}.amazonaws.com/",
+        "query_params": {
+          "Action": "DescribeInstances",
+          "Version": "2016-11-15"
+        }
+      },
+      "response": {
+        "format": "xml",
+        "result_path": "//instancesSet/item",
+        "summary_fields": ["instanceId", "instanceType", "instanceState/name"]
+      }
+    },
+    {
+      "id": "stop_instances",
+      "name": {
+        "en": "Stop EC2 Instance",
+        "ar": "إيقاف خادم EC2"
+      },
+      "description": {
+        "en": "Stops a running EC2 instance. Requires biometric HITL authorization.",
+        "ar": "إيقاف خادم EC2 قيد التشغيل. يتطلب موافقة بيومترية HITL."
+      },
+      "risk_level": "critical",
+      "requires_hitl": true,
+      "require_biometric": true,
+      "idempotent": false,
+      "parameters": [
+        {
+          "name": "region",
+          "label": {
+            "en": "AWS Region",
+            "ar": "منطقة AWS"
+          },
+          "type": "string",
+          "required": true,
+          "default": "us-east-1",
+          "validation_regex": "^[a-z]{2}-[a-z]+-[1-9]$"
+        },
+        {
+          "name": "instance_id",
+          "label": {
+            "en": "EC2 Instance ID",
+            "ar": "معرّف الخادم (Instance ID)"
+          },
+          "type": "string",
+          "required": true,
+          "placeholder": "i-0123456789abcdef0",
+          "validation_regex": "^i-[0-9a-f]{8,17}$"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "endpoint": "https://ec2.${region}.amazonaws.com/",
+        "query_params": {
+          "Action": "StopInstances",
+          "InstanceId.1": "${instance_id}",
+          "Version": "2016-11-15"
+        }
+      },
+      "response": {
+        "format": "xml",
+        "result_path": "//stoppingInstances/item",
+        "summary_fields": ["instanceId", "currentState/name", "previousState/name"]
+      }
+    }
+  ]
+}
